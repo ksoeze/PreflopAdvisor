@@ -148,6 +148,25 @@ def convert_omaha5_hand(hand):
         suited_string+="(" + ''.join(item) + ")"
     return unsuited_string+suited_string
 
+def normalize_monker_hand(hand):
+    """Map a stored Monker hand string to the canonical ordering that
+    `convert_hand` produces, regardless of which solver (Monker 1 or Monker 2)
+    exported it.
+
+    Monker 1 and Monker 2 emit the same hands with different rank/suit-group
+    orderings (e.g. M1 "AA(2A)"/"2AAA" vs M2 "(2A)AA"/"AAA2"). Both sort
+    helpers below are idempotent on already-canonical (M1) strings, so applying
+    this to every ingested hand makes the store version-independent and keyed
+    on the exact strings the advisor looks up via `convert_hand`."""
+    ranks = [c for c in hand if c in RANKS]
+    if len(ranks) == 4:
+        return sort_monker_2_hand(hand)
+    if len(ranks) == 5:
+        return sort_omaha5_hand(hand)
+    # 2-card NL hands ("AKs"/"AKo"/"AA") share one ordering across versions.
+    return hand
+
+
 def sort_monker_2_hand(hand):
     if "(" not in hand:
         if hand[0] not in RANKS:

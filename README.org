@@ -9,7 +9,7 @@ Preflop Advisor is a Python-based tool designed to read frequencies and EVs from
 The idea is to export all of your Monker Preflop Trees and get a very fast action and EV profile of a given hand for different stack sizes, ante structures and number of players without loading the full preflop tree in MonkerSolver and clicking through long action sequences.
 While the tool generally supports No Limit (NL), it is currently not functional out of the box for NL. (Hand based view makes also no sense for NL)
 PLO 5-Card is generally also supported but probably not relevant for most players since Moker Solver 5-card is not available publicly.
-This tool was written for Moker Solver version 1. Monker Solver version 2. exports hands slightly differently and therefore need some preprocessing.
+Both Monker Solver version 1 and version 2 exports are supported out of the box. The two versions order hands and suits slightly differently, but the tool normalizes them automatically when it builds its lookup database, so no manual preprocessing step is needed anymore.
 See Usage for detailed Information. Preflopranges are not uploaded to this repository (only 100bb HU for demonstration) - you have to setup and run your preflop simulations on your own or buy it.
 
 ** Features
@@ -17,6 +17,8 @@ See Usage for detailed Information. Preflopranges are not uploaded to this repos
     - Supports multiple (indefinite) preflop strategy trees
     - Displays frequencies and corresponding EVs to make it easier to evaluate handstrength against opponents who dont play GTO preflop strategy.
     - Tooltips in order to get a quick overview of the general frequencies and strategies for a given tree.
+    - Fast, indexed hand lookups: on first access each tree folder is converted into a single SQLite database (=preflop.db=), making lookups sub-millisecond with near-zero RAM usage and free restarts.
+    - Works with both Monker Solver 1 and Monker Solver 2 exports without any manual preprocessing.
 
 ** Screenshots
 #+CAPTION: Preflop Advisor Overall Interface
@@ -55,14 +57,7 @@ Before you begin, ensure you have Python 3.x installed on your computer. You can
    - Right Click in Range Window -> Export preflop for MonkerViewer
    - The exported Ranges are in the Monker Solver folder -> ranges
      move it to another location and/or give it a more descriptive name if you plan to export many trees.
-   - For Monker Solver 2 only:
-     open hand_convert_helper.py
-     in def test() at the bottom:
-     edit the path in replace_all_monker_2_files("/home/johann/monker-beta/ranges/Omaha5/6-way/100bb/")
-     #+BEGIN_SRC sh
-     python hand_convert_helper.py
-     #+END_SRC
-     this can take a few minutes
+   - Both Monker Solver 1 and Monker Solver 2 exports work directly - no manual preprocessing is required. The differing hand/suit ordering of the two versions is normalized automatically when the database is built.
 6. Configure the Tool:
    - Open =preflop_advisor/config.ini= in a text editor (e.g., Notepad, nano, vim).
    - Edit the configuration sections as needed:
@@ -89,6 +84,14 @@ Before you begin, ensure you have Python 3.x installed on your computer. You can
 python standalone.py
 #+end_src
 
+** First Access / Database Build
+The first time you open a tree, the tool converts only the range files it actually needs into a single =preflop.db= SQLite database in that tree's folder. A progress dialog is shown while this runs (usually quick, longer for large PLO trees). Subsequent launches reuse the database with no rebuild and no delay.
+
+After a successful build you are asked whether to delete the now-redundant =.rng= range files to reclaim disk space:
+- Choose *Yes* to keep only =preflop.db= (the database is authoritative and is not re-checked against the =.rng= files afterwards).
+- Choose *No* to keep the =.rng= files; the tool still uses the database.
+
+To force a rebuild, delete =preflop.db= (and any =preflop.db-wal= / =preflop.db-shm= files) from the tree folder; make sure the =.rng= files are still present.
 
 ** Interface Description
 

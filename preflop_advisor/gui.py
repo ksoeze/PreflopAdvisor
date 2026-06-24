@@ -9,6 +9,7 @@ from preflop_advisor.tree_selector import TreeSelector
 from preflop_advisor.position_selector import PositionSelector
 from preflop_advisor.outputframe import OutputFrame
 from preflop_advisor.randomizer import RandomButton
+from preflop_advisor.sqlite_store import set_tk_parent
 
 RANKS = list("AKQJT98765432")
 SUITS = list("cdhs")
@@ -17,6 +18,9 @@ CARDS = list(rank + suit for suit in SUITS for rank in RANKS)
 class MainWindow:
     def __init__(self, root):
         self.root = root
+
+        # Register the Tk root so the lazy DB-conversion dialog has a parent.
+        set_tk_parent(root)
 
         self.configs = ConfigParser()
         config_path = os.path.join(os.path.dirname(

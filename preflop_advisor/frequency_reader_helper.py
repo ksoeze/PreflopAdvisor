@@ -5,6 +5,7 @@ from preflop_advisor.hand_convert_helper import convert_hand
 
 import os
 import itertools
+import logging
 import pickle
 
 RANKS = list("AKQJT98765432")
@@ -13,41 +14,34 @@ CARDS = list(rank + suit for suit in SUITS for rank in RANKS)
 
 WEIGHTS={}
 
-def get_total_weight(filename):
+def get_total_weight(store, basename):
     total_weight = 0
-    try:
-        with open(filename, "r") as f:
-            for line in f:
-                if ";" not in line:
-                    hand=line[:-1]
-                    if hand not in WEIGHTS:
-                        ranks=hand.replace("(","")
-                        ranks=ranks.replace(")","")
-                        if len(ranks) == 4:
-                            all_suits=itertools.product(SUITS,repeat=4)
-                            all_combos = [sorted([ranks[0]+i[0],ranks[1]+i[1],ranks[2]+i[2],ranks[3]+i[3]]) for i in all_suits]
-                            all_combos.sort()
-                            all_combos= list(all_combos for all_combos,_ in itertools.groupby(all_combos))
-                            all_combos = [''.join(i) for i in all_combos if len(set(i))==4]
-                        elif len(ranks) == 5:
-                            all_suits=itertools.product(SUITS,repeat=5)
-                            all_combos = [sorted([ranks[0]+i[0],ranks[1]+i[1],ranks[2]+i[2],ranks[3]+i[3],ranks[4]+i[4]]) for i in all_suits]
-                            all_combos.sort()
-                            all_combos= list(all_combos for all_combos,_ in itertools.groupby(all_combos))
-                            all_combos = [''.join(i) for i in all_combos if len(set(i))==5]
-                        weight_adjust=0
-                        for combo in all_combos:
-                            if convert_hand(combo)+ "\n" in line:
-                                weight_adjust+=1
-                        WEIGHTS[hand]=weight_adjust
-                    else:
-                        weight_adjust=WEIGHTS[hand]
-                    info_line=f.readline()
-                    total_weight+=float(info_line.split(";")[0])*weight_adjust
-        return total_weight
-    except EnvironmentError:
-        logging.error("Could not find File: {}".format(filename))
-        return total_weight
+    for hand, freq, ev in store.get_all_hands(basename):
+        if hand not in WEIGHTS:
+            ranks=hand.replace("(","")
+            ranks=ranks.replace(")","")
+            all_combos = []
+            if len(ranks) == 4:
+                all_suits=itertools.product(SUITS,repeat=4)
+                all_combos = [sorted([ranks[0]+i[0],ranks[1]+i[1],ranks[2]+i[2],ranks[3]+i[3]]) for i in all_suits]
+                all_combos.sort()
+                all_combos= list(all_combos for all_combos,_ in itertools.groupby(all_combos))
+                all_combos = [''.join(i) for i in all_combos if len(set(i))==4]
+            elif len(ranks) == 5:
+                all_suits=itertools.product(SUITS,repeat=5)
+                all_combos = [sorted([ranks[0]+i[0],ranks[1]+i[1],ranks[2]+i[2],ranks[3]+i[3],ranks[4]+i[4]]) for i in all_suits]
+                all_combos.sort()
+                all_combos= list(all_combos for all_combos,_ in itertools.groupby(all_combos))
+                all_combos = [''.join(i) for i in all_combos if len(set(i))==5]
+            weight_adjust=0
+            for combo in all_combos:
+                if convert_hand(combo) == hand:
+                    weight_adjust+=1
+            WEIGHTS[hand]=weight_adjust
+        else:
+            weight_adjust=WEIGHTS[hand]
+        total_weight+=float(freq)*weight_adjust
+    return total_weight
 
 def get_frequencies(action_before_list,position,position_list,tree_infos,configs):
     action_processor=ActionProcessor(
@@ -64,8 +58,8 @@ def get_frequencies(action_before_list,position,position_list,tree_infos,configs
         full_action_sequence = action_processor.get_action_sequence(action_sequence)
         full_action_sequence = action_processor.find_valid_raise_sizes(full_action_sequence)
         if action_processor.test_action_sequence(full_action_sequence):
-            full_filename=os.path.join(action_processor.path, action_processor.get_filename(full_action_sequence))
-            weights.append(get_total_weight(full_filename))
+            basename=action_processor.get_filename(full_action_sequence)
+            weights.append(get_total_weight(action_processor.store, basename))
     full_weight=sum(weights)
     frequencies=[i/full_weight*100 for i in weights]
     return frequencies
