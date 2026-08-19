@@ -132,3 +132,6 @@ This project is licensed under the MIT License - see the =LICENSE= file for deta
 
 * Contact
 The software is provided as-is with no plans for further features or major changes. For short questions or minor changes, feel free to reach out.
+
+* PySide6 Port
+See [[https://github.com/jejellyroll-fr/PreflopAdvisor/tree/feature/pyside][jejellyroll-fr's PySide6 port of PreflopAdvisor]], which adds a configuration panel and quiz functionality.
